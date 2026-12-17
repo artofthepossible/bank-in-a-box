@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: .
+      secrets:
+        - cfs_feed_token
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      ENV: production
+      DB_URL: jdbc:postgresql://db:5432/bank
+      DB_USER: ${DB_USER:-bank}
+      DB_PASSWORD: ${DB_PASSWORD:-bank}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: bank
+      POSTGRES_USER: ${DB_USER:-bank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bank}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+secrets:
+  cfs_feed_token:
+    file: ${CFS_TOKEN_FILE:-/dev/null}
+
+volumes:
+  postgres_data:
